@@ -1,0 +1,442 @@
+
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#153F78">
+<title>المساعد الدراسي الذكي</title>
+
+<style>
+*{box-sizing:border-box}
+body{
+ margin:0;background:#f3f6fc;color:#17233c;
+ font-family:Arial,sans-serif;
+}
+header{
+ background:linear-gradient(135deg,#102e59,#267bd0);
+ color:white;padding:25px 20px 30px;
+ border-radius:0 0 28px 28px;
+}
+header h2{margin:0 0 10px}
+header p{color:#dbeaff;margin:0}
+.container{padding:18px;max-width:650px;margin:auto}
+.section-title{margin:23px 0 14px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:13px}
+.card{
+ background:white;border-radius:18px;padding:19px 10px;
+ text-align:center;box-shadow:0 4px 16px #153f7810;
+ cursor:pointer;border:1px solid #edf0f6;
+}
+.card:active{transform:scale(.98)}
+.card .emoji{font-size:34px}
+.card h3{font-size:17px;margin:10px 0 6px}
+.card p{font-size:12px;color:#8992a3;margin:0}
+.card.ai{grid-column:span 2}
+.panel{
+ display:none;background:white;padding:18px;
+ border-radius:18px;margin-top:18px;
+ box-shadow:0 4px 16px #153f7810;
+}
+button{
+ border:0;border-radius:11px;padding:13px;
+ background:#1765b5;color:white;font-weight:bold;
+ font-size:14px;cursor:pointer;
+}
+.secondary{background:#eaf2fc;color:#1765b5}
+.full{width:100%;margin-top:10px}
+input,textarea,select{
+ width:100%;padding:13px;border:1px solid #dce3ed;
+ border-radius:11px;margin:7px 0 13px;
+ font-size:15px;background:white;color:#17233c;
+}
+textarea{min-height:110px;resize:vertical}
+.row{display:flex;gap:8px;flex-wrap:wrap}
+.row button{flex:1}
+.close{background:#f1f3f7;color:#444}
+#pdfCanvas{width:100%;height:auto;border:1px solid #ddd}
+#preview{width:100%;border-radius:12px;display:none}
+.homework-item{
+ background:#f3f6fc;padding:13px;border-radius:12px;
+ margin:10px 0;
+}
+.homework-item small{color:#778399}
+.status{text-align:center;color:#68768b;font-size:13px}
+footer{text-align:center;color:#9aa4b5;padding:25px;font-size:12px}
+</style>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
+</head>
+
+<body>
+
+<header>
+ <h2>🎓 المساعد الدراسي الذكي</h2>
+ <p>كل ما يحتاجه الطالب في مكان واحد</p>
+ <p style="margin-top:20px;font-size:18px;color:white">
+ أهلاً بك 👋<br>
+ <small style="font-size:13px;color:#dbeaff">ابدأ رحلتك نحو التفوق</small>
+ </p>
+</header>
+
+<main class="container">
+
+<h3 class="section-title">الأقسام الرئيسية</h3>
+
+<div class="grid">
+
+<div class="card" onclick="showPanel('pdfPanel')">
+ <div class="emoji">📄</div>
+ <h3>قارئ PDF</h3>
+ <p>افتح ملفاتك من الهاتف</p>
+</div>
+
+<div class="card" onclick="showPanel('translator')">
+ <div class="emoji">🌐</div>
+ <h3>ترجمة Google</h3>
+ <p>كاميرا وصورة وكتابة</p>
+</div>
+
+<div class="card" onclick="showPanel('books')">
+ <div class="emoji">📚</div>
+ <h3>الملازم</h3>
+ <p>المكتبة الدراسية</p>
+</div>
+
+<div class="card" onclick="showPanel('homework')">
+ <div class="emoji">🔔</div>
+ <h3>الواجبات والتنبيهات</h3>
+ <p>نظّم واجباتك وامتحاناتك</p>
+</div>
+
+<div class="card ai" onclick="showPanel('ai')">
+ <div class="emoji">🧠</div>
+ <h3>الذكاء الاصطناعي</h3>
+ <p>مساعدك في الدراسة والبحث والجامعات</p>
+</div>
+
+</div>
+
+<!-- PDF -->
+<section class="panel" id="pdfPanel">
+ <h2>📄 قارئ PDF</h2>
+ <p>اختر الملزمة من ملفات هاتفك</p>
+ <input type="file" id="pdfFile" accept=".pdf,application/pdf">
+ <div id="pdfStatus" class="status">لم يتم اختيار ملف</div>
+ <div id="pdfReader" style="display:none">
+  <h4 id="pdfName"></h4>
+  <canvas id="pdfCanvas"></canvas>
+  <p id="pdfInfo" class="status"></p>
+  <div class="row">
+   <button class="secondary" onclick="pdfPage(-1)">السابق</button>
+   <button class="secondary" onclick="pdfZoom(-0.2)">تصغير</button>
+   <button class="secondary" onclick="pdfZoom(0.2)">تكبير</button>
+   <button class="secondary" onclick="pdfPage(1)">التالي</button>
+  </div>
+ </div>
+ <button class="close full" onclick="hidePanels()">رجوع</button>
+</section>
+
+<!-- TRANSLATION -->
+<section class="panel" id="translator">
+ <h2>🌐 ترجمة Google</h2>
+ <p>اختار طريقة الترجمة</p>
+
+ <button class="full" onclick="document.getElementById('camera').click()">
+ 📸 التصوير بالكاميرا
+ </button>
+ <button class="secondary full" onclick="document.getElementById('gallery').click()">
+ 🖼️ اختيار صورة من المعرض
+ </button>
+
+ <input type="file" id="camera" accept="image/*" capture="environment" hidden onchange="readImage(this)">
+ <input type="file" id="gallery" accept="image/*" hidden onchange="readImage(this)">
+
+ <img id="preview">
+ <p id="ocrStatus" class="status"></p>
+
+ <h4>أو اكتب النص بنفسك</h4>
+ <textarea id="translateText" placeholder="اكتب النص الذي تريد ترجمته..."></textarea>
+
+ <label>لغة الترجمة</label>
+ <select id="targetLang">
+  <option value="ar">العربية</option>
+  <option value="en">الإنجليزية</option>
+  <option value="fr">الفرنسية</option>
+  <option value="tr">التركية</option>
+  <option value="de">الألمانية</option>
+  <option value="es">الإسبانية</option>
+  <option value="fa">الفارسية</option>
+  <option value="it">الإيطالية</option>
+  <option value="ru">الروسية</option>
+  <option value="zh-CN">الصينية</option>
+  <option value="ja">اليابانية</option>
+  <option value="hi">الهندية</option>
+ </select>
+
+ <button class="full" onclick="googleTranslate()">ترجمة بواسطة Google 🌐</button>
+ <button class="close full" onclick="hidePanels()">رجوع</button>
+</section>
+
+<!-- BOOKS -->
+<section class="panel" id="books">
+ <h2>📚 الملازم الدراسية</h2>
+ <div style="text-align:center;padding:25px 5px">
+  <div style="font-size:45px">📖</div>
+  <h3>المكتبة قيد التجهيز</h3>
+  <p>ستتم إضافة الملازم والمواد الدراسية لاحقاً.</p>
+ </div>
+ <button class="close full" onclick="hidePanels()">رجوع</button>
+</section>
+
+<!-- HOMEWORK -->
+<section class="panel" id="homework">
+ <h2>🔔 الواجبات والتنبيهات</h2>
+ <p>أضف واجباً أو امتحاناً وحدد موعد التنبيه</p>
+
+ <label>عنوان الواجب أو الامتحان</label>
+ <input id="taskName" placeholder="مثلاً: امتحان الرياضيات">
+
+ <label>التفاصيل</label>
+ <textarea id="taskDetails" placeholder="اكتب تفاصيل الواجب..."></textarea>
+
+ <label>تاريخ الموعد</label>
+ <input type="date" id="taskDate">
+
+ <label>وقت التنبيه</label>
+ <input type="time" id="taskTime">
+
+ <button class="full" onclick="addTask()">🔔 حفظ الواجب</button>
+
+ <h3>📋 واجباتي</h3>
+ <div id="taskList"></div>
+ <button class="close full" onclick="hidePanels()">رجوع</button>
+</section>
+
+<!-- AI -->
+<section class="panel" id="ai">
+ <h2>🧠 المساعد الذكي</h2>
+ <p>اسأل عن المواد الدراسية والجامعات والبحوث العلمية.</p>
+
+ <textarea id="aiQuestion" placeholder="مثلاً: اشرح لي قانون نيوتن الثاني، أو ساعدني في إعداد بحث علمي..."></textarea>
+
+ <label>نوع السؤال</label>
+ <select id="aiType">
+  <option value="شرح مادة دراسية">شرح مادة دراسية</option>
+  <option value="حل سؤال دراسي">حل سؤال</option>
+  <option value="بحث علمي">بحث علمي</option>
+  <option value="معلومات عن الجامعات">معلومات عن الجامعات</option>
+  <option value="تلخيص موضوع">تلخيص موضوع</option>
+ </select>
+
+ <button class="full" onclick="askAI()">🤖 اسأل المساعد الذكي</button>
+
+ <p class="status">سيتم ربط المساعد الذكي بخدمة AI آمنة في مرحلة إعداد الخادم.</p>
+ <button class="close full" onclick="hidePanels()">رجوع</button>
+</section>
+
+</main>
+
+<footer>المساعد الدراسي الذكي © 2026</footer>
+
+<script>
+function showPanel(id){
+ hidePanels();
+ const p=document.getElementById(id);
+ p.style.display='block';
+ p.scrollIntoView({behavior:'smooth'});
+}
+function hidePanels(){
+ document.querySelectorAll('.panel').forEach(p=>p.style.display='none');
+ window.scrollTo({top:0,behavior:'smooth'});
+}
+
+/* PDF */
+let pdfDoc=null,pdfCurrent=1,pdfScale=1.2,pdfBusy=false;
+if(window.pdfjsLib){
+ pdfjsLib.GlobalWorkerOptions.workerSrc=
+ 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+}
+document.getElementById('pdfFile').addEventListener('change',async function(){
+ const file=this.files[0];
+ if(!file)return;
+ document.getElementById('pdfStatus').textContent='جاري تحميل الملف...';
+ try{
+  pdfDoc=await pdfjsLib.getDocument({
+   data:new Uint8Array(await file.arrayBuffer())
+  }).promise;
+  pdfCurrent=1;
+  pdfScale=1.2;
+  document.getElementById('pdfReader').style.display='block';
+  document.getElementById('pdfName').textContent=file.name;
+  await drawPdf();
+ }catch(e){
+  document.getElementById('pdfStatus').textContent='تعذر فتح الملف';
+ }
+});
+async function drawPdf(){
+ if(!pdfDoc||pdfBusy)return;
+ pdfBusy=true;
+ try{
+  const page=await pdfDoc.getPage(pdfCurrent);
+  const view=page.getViewport({scale:pdfScale});
+  const canvas=document.getElementById('pdfCanvas');
+  canvas.width=view.width;
+  canvas.height=view.height;
+  await page.render({canvasContext:canvas.getContext('2d'),viewport:view}).promise;
+  document.getElementById('pdfInfo').textContent=
+   'صفحة '+pdfCurrent+' من '+pdfDoc.numPages;
+  document.getElementById('pdfStatus').textContent='تم فتح الملف بنجاح';
+ }catch(e){}
+ pdfBusy=false;
+}
+function pdfPage(n){
+ if(!pdfDoc||pdfBusy)return;
+ if(pdfCurrent+n<1||pdfCurrent+n>pdfDoc.numPages)return;
+ pdfCurrent+=n;drawPdf();
+}
+function pdfZoom(n){
+ if(!pdfDoc||pdfBusy)return;
+ pdfScale=Math.max(.5,Math.min(3,pdfScale+n));drawPdf();
+}
+
+/* TRANSLATION */
+async function readImage(input){
+ const file=input.files[0];
+ if(!file)return;
+ const preview=document.getElementById('preview');
+ const status=document.getElementById('ocrStatus');
+ preview.src=URL.createObjectURL(file);
+ preview.style.display='block';
+ status.textContent='جاري قراءة الصورة...';
+ try{
+  const result=await Tesseract.recognize(file,'eng+ara',{
+   logger:m=>{
+    if(m.status==='recognizing text'){
+     status.textContent='استخراج النص '+Math.round(m.progress*100)+'%';
+    }
+   }
+  });
+  document.getElementById('translateText').value=result.data.text.trim();
+  status.textContent='تم استخراج النص. اختار اللغة واضغط ترجمة.';
+ }catch(e){
+  status.textContent='تعذرت قراءة الصورة';
+ }
+ input.value='';
+}
+function googleTranslate(){
+ const text=document.getElementById('translateText').value.trim();
+ const lang=document.getElementById('targetLang').value;
+ if(!text){alert('اكتب نصاً أو اختر صورة');return}
+ const url='https://translate.google.com/?sl=auto&tl='+
+ lang+'&text='+encodeURIComponent(text)+'&op=translate';
+ window.open(url,'_blank');
+}
+
+/* HOMEWORK */
+function getTasks(){
+ try{return JSON.parse(localStorage.getItem('student_tasks')||'[]')}
+ catch(e){return []}
+}
+function saveTasks(tasks){
+ localStorage.setItem('student_tasks',JSON.stringify(tasks));
+}
+function addTask(){
+ const name=document.getElementById('taskName').value.trim();
+ const details=document.getElementById('taskDetails').value.trim();
+ const date=document.getElementById('taskDate').value;
+ const time=document.getElementById('taskTime').value;
+ if(!name||!date||!time){
+  alert('اكتب العنوان والتاريخ والوقت');return;
+ }
+ const when=new Date(date+'T'+time);
+ if(when<=new Date()){
+  alert('اختار موعداً في المستقبل');return;
+ }
+ const tasks=getTasks();
+ tasks.push({id:Date.now(),name,details,date,time,done:false});
+ saveTasks(tasks);
+ renderTasks();
+ document.getElementById('taskName').value='';
+ document.getElementById('taskDetails').value='';
+ alert('تم حفظ الواجب');
+}
+function renderTasks(){
+ const box=document.getElementById('taskList');
+ const tasks=getTasks();
+ box.innerHTML='';
+ if(!tasks.length){
+  box.textContent='لا توجد واجبات حالياً';
+  return;
+ }
+ tasks.sort((a,b)=>(a.date+a.time).localeCompare(b.date+b.time));
+ tasks.forEach(t=>{
+  const item=document.createElement('div');
+  item.className='homework-item';
+  const title=document.createElement('b');
+  title.textContent=(t.done?'✅ ':'🔔 ')+t.name;
+  const info=document.createElement('small');
+  info.textContent=t.date+' - '+t.time;
+  const detail=document.createElement('p');
+  detail.textContent=t.details||'';
+  const row=document.createElement('div');
+  row.className='row';
+  const done=document.createElement('button');
+  done.className='secondary';
+  done.textContent=t.done?'إلغاء الإنجاز':'تم الإنجاز';
+  done.onclick=()=>updateTask(t.id);
+  const del=document.createElement('button');
+  del.style.background='#fceaea';
+  del.style.color='#b22';
+  del.textContent='حذف';
+  del.onclick=()=>deleteTask(t.id);
+  row.append(done,del);
+  item.append(title,document.createElement('br'),info,detail,row);
+  box.append(item);
+ });
+}
+function updateTask(id){
+ const tasks=getTasks().map(t=>t.id===id?{...t,done:!t.done}:t);
+ saveTasks(tasks);renderTasks();
+}
+function deleteTask(id){
+ saveTasks(getTasks().filter(t=>t.id!==id));renderTasks();
+}
+
+/* Reminder while app page is open */
+if('Notification' in window && Notification.permission==='default'){
+ Notification.requestPermission().catch(()=>{});
+}
+function checkReminders(){
+ const tasks=getTasks();
+ const now=Date.now();
+ let changed=false;
+ tasks.forEach(t=>{
+  const when=new Date(t.date+'T'+t.time).getTime();
+  if(!t.done&&!t.notified&&when<=now&&when>now-60000){
+   if('Notification' in window&&Notification.permission==='granted'){
+    new Notification('تذكير دراسي: '+t.name,{body:t.details||'حان موعد واجبك أو امتحانك'});
+   }else{
+    alert('🔔 تذكير دراسي: '+t.name);
+   }
+   t.notified=true;changed=true;
+  }
+ });
+ if(changed)saveTasks(tasks);
+}
+renderTasks();
+setInterval(checkReminders,15000);
+
+/* AI connection placeholder */
+function askAI(){
+ const q=document.getElementById('aiQuestion').value.trim();
+ const type=document.getElementById('aiType').value;
+ if(!q){alert('اكتب سؤالك أولاً');return}
+ const prompt='أنت مساعد دراسي للطلاب. نوع الطلب: '+type+
+ '. أجب باللغة العربية وبشرح واضح ومنظم. السؤال: '+q;
+ window.open('https://chatgpt.com/?q='+encodeURIComponent(prompt),'_blank');
+}
+</script>
+</body>
+</html>
