@@ -25,7 +25,28 @@
     *{box-sizing:border-box}
 
     html{scroll-behavior:smooth}
+<script>
+  function showPanel(panelId) {
+    document.querySelectorAll(".panel").forEach(panel => {
+      panel.classList.remove("active");
+    });
 
+    const panel = document.getElementById(panelId);
+    if (!panel) {
+      console.error(`لم يتم العثور على القسم: ${panelId}`);
+      return;
+    }
+
+    panel.classList.add("active");
+    panel.scrollIntoView({ behavior: "smooth", block: "start" });
+  }
+
+  function hidePanels() {
+    document.querySelectorAll(".panel").forEach(panel => {
+      panel.classList.remove("active");
+    });
+  }
+</script>
     body{
       margin:0;
       min-height:100vh;
