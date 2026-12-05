@@ -1,442 +1,552 @@
-
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="theme-color" content="#153F78">
-<title>المساعد الدراسي الذكي</title>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#3157d5">
+  <meta name="description" content="مساعد دراسي للطلاب: قراءة ملفات PDF، إنشاء اختبارات، تنظيم الواجبات، والترجمة.">
+  <title>رفيق | المساعد الدراسي الذكي</title>
 
-<style>
-*{box-sizing:border-box}
-body{
- margin:0;background:#f3f6fc;color:#17233c;
- font-family:Arial,sans-serif;
-}
-header{
- background:linear-gradient(135deg,#102e59,#267bd0);
- color:white;padding:25px 20px 30px;
- border-radius:0 0 28px 28px;
-}
-header h2{margin:0 0 10px}
-header p{color:#dbeaff;margin:0}
-.container{padding:18px;max-width:650px;margin:auto}
-.section-title{margin:23px 0 14px}
-.grid{display:grid;grid-template-columns:1fr 1fr;gap:13px}
-.card{
- background:white;border-radius:18px;padding:19px 10px;
- text-align:center;box-shadow:0 4px 16px #153f7810;
- cursor:pointer;border:1px solid #edf0f6;
-}
-.card:active{transform:scale(.98)}
-.card .emoji{font-size:34px}
-.card h3{font-size:17px;margin:10px 0 6px}
-.card p{font-size:12px;color:#8992a3;margin:0}
-.card.ai{grid-column:span 2}
-.panel{
- display:none;background:white;padding:18px;
- border-radius:18px;margin-top:18px;
- box-shadow:0 4px 16px #153f7810;
-}
-button{
- border:0;border-radius:11px;padding:13px;
- background:#1765b5;color:white;font-weight:bold;
- font-size:14px;cursor:pointer;
-}
-.secondary{background:#eaf2fc;color:#1765b5}
-.full{width:100%;margin-top:10px}
-input,textarea,select{
- width:100%;padding:13px;border:1px solid #dce3ed;
- border-radius:11px;margin:7px 0 13px;
- font-size:15px;background:white;color:#17233c;
-}
-textarea{min-height:110px;resize:vertical}
-.row{display:flex;gap:8px;flex-wrap:wrap}
-.row button{flex:1}
-.close{background:#f1f3f7;color:#444}
-#pdfCanvas{width:100%;height:auto;border:1px solid #ddd}
-#preview{width:100%;border-radius:12px;display:none}
-.homework-item{
- background:#f3f6fc;padding:13px;border-radius:12px;
- margin:10px 0;
-}
-.homework-item small{color:#778399}
-.status{text-align:center;color:#68768b;font-size:13px}
-footer{text-align:center;color:#9aa4b5;padding:25px;font-size:12px}
-</style>
+  <style>
+    :root{
+      --primary:#3157d5;
+      --primary-dark:#203da7;
+      --accent:#18a88b;
+      --bg:#f4f7ff;
+      --surface:#ffffff;
+      --text:#19233b;
+      --muted:#75809a;
+      --border:#e7ebf4;
+      --soft:#edf2ff;
+      --danger:#c83e55;
+      --shadow:0 12px 35px rgba(35,58,120,.08);
+    }
 
-<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
+    *{box-sizing:border-box}
+
+    html{scroll-behavior:smooth}
+
+    body{
+      margin:0;
+      min-height:100vh;
+      color:var(--text);
+      background:
+        radial-gradient(ellipse at 90% 0%,rgba(72,119,255,.12),transparent 34rem),
+        linear-gradient(160deg,var(--bg),#f8faff);
+      font-family:Tahoma,Arial,sans-serif;
+      line-height:1.7;
+    }
+
+    button,input,textarea,select{font:inherit}
+
+    button{
+      border:0;
+      border-radius:13px;
+      padding:12px 16px;
+      background:var(--primary);
+      color:#fff;
+      font-weight:700;
+      cursor:pointer;
+      transition:transform .18s ease,filter .18s ease,box-shadow .18s ease;
+    }
+
+    button:hover{filter:brightness(.96);box-shadow:0 5px 14px rgba(49,87,213,.16)}
+    button:active{transform:scale(.98)}
+    button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-visible{
+      outline:3px solid rgba(49,87,213,.25);
+      outline-offset:2px;
+    }
+
+    .secondary{background:var(--soft);color:var(--primary)}
+    .quiet{background:#f1f3f8;color:#4d5870}
+    .danger-button{background:#fff0f2;color:var(--danger)}
+    .full{width:100%;margin-top:10px}
+    .small-button{padding:8px 11px;font-size:13px}
+    .button-row{display:flex;gap:9px;flex-wrap:wrap}
+    .button-row button{flex:1}
+
+    .topbar{
+      position:relative;
+      overflow:hidden;
+      color:#fff;
+      background:linear-gradient(130deg,var(--primary-dark),var(--primary) 60%,#5579ed);
+      padding:20px max(20px,calc((100% - 1120px)/2));
+      border-radius:0 0 34px 34px;
+    }
+
+    .topbar::after{
+      content:"";
+      position:absolute;
+      width:260px;height:260px;
+      border-radius:50%;
+      left:-90px;top:-150px;
+      background:rgba(255,255,255,.09);
+      pointer-events:none;
+    }
+
+    .topbar-inner{
+      position:relative;z-index:1;
+      display:flex;align-items:center;justify-content:space-between;gap:18px;
+      max-width:1120px;margin:auto;
+    }
+
+    .brand{display:flex;align-items:center;gap:12px}
+    .brand-icon{
+      width:48px;height:48px;border-radius:16px;
+      display:grid;place-items:center;
+      background:rgba(255,255,255,.16);
+      font-size:26px;
+    }
+    .brand h1{font-size:21px;margin:0}
+    .brand p{margin:2px 0 0;color:#dce6ff;font-size:13px}
+
+    .top-actions{display:flex;align-items:center;gap:9px}
+    .top-actions button{
+      background:rgba(255,255,255,.15);
+      color:white;
+      border:1px solid rgba(255,255,255,.18);
+    }
+
+    .hero{
+      max-width:1120px;
+      margin:27px auto 0;
+      padding:0 20px 10px;
+      display:grid;
+      grid-template-columns:1.4fr .6fr;
+      gap:22px;
+      align-items:center;
+    }
+    .hero h2{font-size:clamp(25px,4vw,38px);line-height:1.35;margin:0 0 10px}
+    .hero p{margin:0;color:#e3eaff;max-width:620px}
+    .hero-badge{
+      justify-self:end;
+      padding:16px 19px;border-radius:19px;
+      background:rgba(255,255,255,.13);
+      border:1px solid rgba(255,255,255,.17);
+      text-align:center;
+    }
+    .hero-badge strong{display:block;font-size:25px}
+    .hero-badge span{font-size:12px;color:#e3eaff}
+
+    .container{max-width:1120px;margin:0 auto;padding:24px 20px 40px}
+    .section-heading{
+      display:flex;justify-content:space-between;align-items:end;gap:12px;
+      margin:14px 0;
+    }
+    .section-heading h2{margin:0;font-size:22px}
+    .section-heading p{margin:3px 0 0;color:var(--muted);font-size:13px}
+
+    .grid{
+      display:grid;
+      grid-template-columns:repeat(3,minmax(0,1fr));
+      gap:15px;
+    }
+
+    .card{
+      min-height:160px;
+      padding:20px;
+      text-align:right;
+      color:var(--text);
+      background:var(--surface);
+      border:1px solid var(--border);
+      border-radius:21px;
+      box-shadow:var(--shadow);
+      cursor:pointer;
+      transition:transform .2s ease,box-shadow .2s ease,border-color .2s ease;
+    }
+    .card:hover{transform:translateY(-4px);border-color:#cdd8ff;box-shadow:0 16px 34px rgba(35,58,120,.12)}
+    .card .emoji{
+      width:49px;height:49px;border-radius:16px;
+      display:grid;place-items:center;
+      background:var(--soft);font-size:26px;margin-bottom:12px;
+    }
+    .card h3{margin:0 0 5px;font-size:17px}
+    .card p{margin:0;color:var(--muted);font-size:13px}
+    .card.ai{background:linear-gradient(135deg,#fff,#f0f3ff)}
+    .card.quiz .emoji{background:#e8f8f2}
+    .card.group .emoji{background:#fff4e6}
+    .card.span-2{grid-column:span 2}
+
+    .panel{
+      display:none;
+      margin-top:20px;
+      padding:22px;
+      border:1px solid var(--border);
+      border-radius:22px;
+      background:var(--surface);
+      box-shadow:var(--shadow);
+    }
+    .panel.active{display:block;animation:appear .24s ease}
+    @keyframes appear{from{opacity:0;transform:translateY(7px)}to{opacity:1;transform:translateY(0)}}
+    .panel h2{margin:0 0 6px;font-size:23px}
+    .panel-intro{margin:0 0 18px;color:var(--muted);font-size:14px}
+    .panel-head{
+      display:flex;justify-content:space-between;align-items:start;gap:12px;
+      margin-bottom:15px;
+    }
+
+    label{display:block;font-weight:700;font-size:14px;margin:8px 0 4px}
+    input,textarea,select{
+      width:100%;
+      padding:12px 13px;
+      border:1px solid #dfe5f0;
+      border-radius:12px;
+      color:var(--text);
+      background:#fff;
+    }
+    textarea{min-height:110px;resize:vertical}
+    input[type="file"]{padding:10px;background:#fafbff}
+    input[type="checkbox"]{width:auto}
+    .help{margin:4px 0 12px;color:var(--muted);font-size:12px}
+    .status{color:var(--muted);font-size:13px;text-align:center;margin:10px 0}
+    .notice{
+      padding:12px 14px;border-radius:13px;
+      background:#f4f7ff;color:#4d5d83;
+      border:1px solid #e4eaff;font-size:13px;
+      margin:12px 0;
+    }
+    .notice.warning{background:#fff8e9;border-color:#f7e6bd;color:#72551d}
+    .notice.success{background:#ecfaf5;border-color:#d4f1e7;color:#28765f}
+
+    .homework-item,.quiz-question,.post-card,.poll-card{
+      padding:15px;
+      margin:12px 0;
+      border:1px solid var(--border);
+      border-radius:15px;
+      background:#fbfcff;
+    }
+    .homework-item small,.post-card small,.poll-card small{color:var(--muted)}
+    .item-title{display:block;margin-bottom:4px}
+    .empty-state{text-align:center;color:var(--muted);padding:22px 10px}
+    .empty-state span{display:block;font-size:35px;margin-bottom:5px}
+
+    #pdfCanvas{
+      display:block;max-width:100%;height:auto;
+      margin:12px auto;border:1px solid var(--border);border-radius:8px;
+    }
+    #preview{
+      display:none;width:100%;max-height:300px;object-fit:contain;
+      border-radius:14px;background:#f6f7fa;margin:10px 0;
+    }
+    .quiz-option{
+      display:flex;align-items:center;gap:8px;
+      background:#fff;padding:8px 10px;border:1px solid var(--border);
+      border-radius:10px;margin:7px 0;
+    }
+    .quiz-option label{font-weight:400;margin:0;flex:1}
+    .quiz-result{font-weight:700;margin-top:8px}
+    .correct{color:#16845d}
+    .incorrect{color:#c83e55}
+
+    .theme-options{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+    .theme-choice{
+      min-height:72px;border:2px solid transparent;
+      border-radius:14px;padding:10px;text-align:center;
+      cursor:pointer;background:#f4f6fb;color:var(--text);
+    }
+    .theme-choice.active{border-color:var(--primary)}
+    .theme-swatch{display:block;width:100%;height:17px;border-radius:99px;margin-bottom:6px}
+
+    footer{
+      max-width:1120px;margin:0 auto;padding:12px 20px 28px;
+      color:var(--muted);font-size:12px;text-align:center;
+    }
+
+    @media(max-width:760px){
+      .hero{grid-template-columns:1fr}
+      .hero-badge{justify-self:start}
+      .grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+      .card.span-2{grid-column:span 2}
+      .topbar{padding:16px 18px 22px}
+      .topbar-inner{align-items:flex-start}
+      .brand h1{font-size:18px}
+    }
+    @media(max-width:480px){
+      .container{padding:16px 13px 30px}
+      .grid{gap:10px}
+      .card{padding:15px;min-height:145px}
+      .card h3{font-size:15px}
+      .card p{font-size:12px}
+      .panel{padding:16px}
+      .top-actions button{padding:9px 10px;font-size:12px}
+      .hero{padding-left:16px;padding-right:16px}
+      .hero-badge{display:none}
+      .theme-options{grid-template-columns:1fr}
+    }
+  </style>
+
+  <!-- المكتبات تستخدم للقراءة المحلية للملفات. لا تضع مفاتيح سرية في صفحة HTML. -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
 </head>
 
 <body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <div class="brand-icon" aria-hidden="true">🎓</div>
+        <div>
+          <h1>رفيق الدراسي</h1>
+          <p>أدواتك الدراسية في مكان واحد</p>
+        </div>
+      </div>
+      <div class="top-actions">
+        <button type="button" onclick="showPanel('settingsPanel')">🎨 المظهر</button>
+      </div>
+    </div>
 
-<header>
- <h2>🎓 المساعد الدراسي الذكي</h2>
- <p>كل ما يحتاجه الطالب في مكان واحد</p>
- <p style="margin-top:20px;font-size:18px;color:white">
- أهلاً بك 👋<br>
- <small style="font-size:13px;color:#dbeaff">ابدأ رحلتك نحو التفوق</small>
- </p>
-</header>
+    <div class="hero">
+      <div>
+        <h2>أهلًا بك في رحلتك نحو التفوق 👋</h2>
+        <p>نظّم دراستك، اقرأ ملفاتك، حضّر اختبارك، واطلب المساعدة في واجهتك الدراسية الجديدة.</p>
+      </div>
+      <div class="hero-badge">
+        <strong>✨ ابدأ الآن</strong>
+        <span>اختر الأداة التي تحتاجها</span>
+      </div>
+    </div>
+  </header>
 
-<main class="container">
+  <main class="container">
+    <div class="section-heading">
+      <div>
+        <h2>الأدوات الدراسية</h2>
+        <p>اختر إحدى الأدوات للبدء</p>
+      </div>
+    </div>
 
-<h3 class="section-title">الأقسام الرئيسية</h3>
+    <div class="grid">
+      <button class="card" type="button" onclick="showPanel('pdfPanel')">
+        <span class="emoji">📄</span>
+        <h3>قارئ PDF</h3>
+        <p>افتح الملزمة واقرأ صفحاتها</p>
+      </button>
 
-<div class="grid">
+      <button class="card" type="button" onclick="showPanel('translatorPanel')">
+        <span class="emoji">🌐</span>
+        <h3>الترجمة</h3>
+        <p>استخرج النص من صورة ثم ترجمه</p>
+      </button>
 
-<div class="card" onclick="showPanel('pdfPanel')">
- <div class="emoji">📄</div>
- <h3>قارئ PDF</h3>
- <p>افتح ملفاتك من الهاتف</p>
-</div>
+      <button class="card" type="button" onclick="showPanel('booksPanel')">
+        <span class="emoji">📚</span>
+        <h3>الملازم</h3>
+        <p>مساحة للمكتبة الدراسية</p>
+      </button>
 
-<div class="card" onclick="showPanel('translator')">
- <div class="emoji">🌐</div>
- <h3>ترجمة Google</h3>
- <p>كاميرا وصورة وكتابة</p>
-</div>
+      <button class="card" type="button" onclick="showPanel('homeworkPanel')">
+        <span class="emoji">🔔</span>
+        <h3>الواجبات والتنبيهات</h3>
+        <p>نظّم مواعيدك ومهامك</p>
+      </button>
 
-<div class="card" onclick="showPanel('books')">
- <div class="emoji">📚</div>
- <h3>الملازم</h3>
- <p>المكتبة الدراسية</p>
-</div>
+      <button class="card quiz" type="button" onclick="showPanel('quizPanel')">
+        <span class="emoji">📝</span>
+        <h3>إنشاء اختبار</h3>
+        <p>ارفع صفحاتك واستخرج منها أسئلة</p>
+      </button>
 
-<div class="card" onclick="showPanel('homework')">
- <div class="emoji">🔔</div>
- <h3>الواجبات والتنبيهات</h3>
- <p>نظّم واجباتك وامتحاناتك</p>
-</div>
+      <button class="card group" type="button" onclick="showPanel('groupPanel')">
+        <span class="emoji">👥</span>
+        <h3>الكروب الدراسي</h3>
+        <p>منشورات وأسئلة وتصويت تجريبي</p>
+      </button>
 
-<div class="card ai" onclick="showPanel('ai')">
- <div class="emoji">🧠</div>
- <h3>الذكاء الاصطناعي</h3>
- <p>مساعدك في الدراسة والبحث والجامعات</p>
-</div>
+      <button class="card ai span-2" type="button" onclick="showPanel('aiPanel')">
+        <span class="emoji">🧠</span>
+        <h3>المساعد الذكي</h3>
+        <p>اسأل عن موضوع دراسي وافتحه في خدمة AI خارجية</p>
+      </button>
+    </div>
 
-</div>
+    <!-- قارئ PDF -->
+    <section class="panel" id="pdfPanel">
+      <div class="panel-head">
+        <div>
+          <h2>📄 قارئ PDF</h2>
+          <p class="panel-intro">اختر ملف PDF من جهازك. تتم القراءة داخل المتصفح.</p>
+        </div>
+      </div>
+      <label for="pdfFile">ملف PDF</label>
+      <input id="pdfFile" type="file" accept=".pdf,application/pdf">
+      <p id="pdfStatus" class="status">لم يتم اختيار ملف.</p>
 
-<!-- PDF -->
-<section class="panel" id="pdfPanel">
- <h2>📄 قارئ PDF</h2>
- <p>اختر الملزمة من ملفات هاتفك</p>
- <input type="file" id="pdfFile" accept=".pdf,application/pdf">
- <div id="pdfStatus" class="status">لم يتم اختيار ملف</div>
- <div id="pdfReader" style="display:none">
-  <h4 id="pdfName"></h4>
-  <canvas id="pdfCanvas"></canvas>
-  <p id="pdfInfo" class="status"></p>
-  <div class="row">
-   <button class="secondary" onclick="pdfPage(-1)">السابق</button>
-   <button class="secondary" onclick="pdfZoom(-0.2)">تصغير</button>
-   <button class="secondary" onclick="pdfZoom(0.2)">تكبير</button>
-   <button class="secondary" onclick="pdfPage(1)">التالي</button>
-  </div>
- </div>
- <button class="close full" onclick="hidePanels()">رجوع</button>
-</section>
+      <div id="pdfReader" hidden>
+        <h3 id="pdfName"></h3>
+        <canvas id="pdfCanvas"></canvas>
+        <p id="pdfInfo" class="status"></p>
+        <div class="button-row">
+          <button class="secondary" type="button" onclick="pdfPage(-1)">السابق</button>
+          <button class="secondary" type="button" onclick="pdfZoom(-0.2)">تصغير</button>
+          <button class="secondary" type="button" onclick="pdfZoom(0.2)">تكبير</button>
+          <button class="secondary" type="button" onclick="pdfPage(1)">التالي</button>
+        </div>
+      </div>
+      <button class="quiet full" type="button" onclick="hidePanels()">رجوع</button>
+    </section>
 
-<!-- TRANSLATION -->
-<section class="panel" id="translator">
- <h2>🌐 ترجمة Google</h2>
- <p>اختار طريقة الترجمة</p>
+    <!-- الترجمة -->
+    <section class="panel" id="translatorPanel">
+      <h2>🌐 الترجمة واستخراج النص</h2>
+      <p class="panel-intro">استخدم صورة من الكاميرا أو المعرض لاستخراج النص، ثم افتح الترجمة.</p>
 
- <button class="full" onclick="document.getElementById('camera').click()">
- 📸 التصوير بالكاميرا
- </button>
- <button class="secondary full" onclick="document.getElementById('gallery').click()">
- 🖼️ اختيار صورة من المعرض
- </button>
+      <button class="full" type="button" onclick="document.getElementById('cameraInput').click()">📸 التصوير بالكاميرا</button>
+      <button class="secondary full" type="button" onclick="document.getElementById('galleryInput').click()">🖼️ اختيار صورة من المعرض</button>
 
- <input type="file" id="camera" accept="image/*" capture="environment" hidden onchange="readImage(this)">
- <input type="file" id="gallery" accept="image/*" hidden onchange="readImage(this)">
+      <input id="cameraInput" type="file" accept="image/*" capture="environment" hidden>
+      <input id="galleryInput" type="file" accept="image/*" hidden>
 
- <img id="preview">
- <p id="ocrStatus" class="status"></p>
+      <img id="preview" alt="معاينة الصورة المختارة">
+      <p id="ocrStatus" class="status" aria-live="polite"></p>
 
- <h4>أو اكتب النص بنفسك</h4>
- <textarea id="translateText" placeholder="اكتب النص الذي تريد ترجمته..."></textarea>
+      <label for="translateText">النص المراد ترجمته</label>
+      <textarea id="translateText" placeholder="اكتب النص أو استخرجه من صورة..."></textarea>
 
- <label>لغة الترجمة</label>
- <select id="targetLang">
-  <option value="ar">العربية</option>
-  <option value="en">الإنجليزية</option>
-  <option value="fr">الفرنسية</option>
-  <option value="tr">التركية</option>
-  <option value="de">الألمانية</option>
-  <option value="es">الإسبانية</option>
-  <option value="fa">الفارسية</option>
-  <option value="it">الإيطالية</option>
-  <option value="ru">الروسية</option>
-  <option value="zh-CN">الصينية</option>
-  <option value="ja">اليابانية</option>
-  <option value="hi">الهندية</option>
- </select>
+      <label for="targetLang">لغة الترجمة</label>
+      <select id="targetLang">
+        <option value="ar">العربية</option>
+        <option value="en">الإنجليزية</option>
+        <option value="fr">الفرنسية</option>
+        <option value="tr">التركية</option>
+        <option value="de">الألمانية</option>
+        <option value="es">الإسبانية</option>
+        <option value="fa">الفارسية</option>
+        <option value="it">الإيطالية</option>
+        <option value="ru">الروسية</option>
+        <option value="zh-CN">الصينية</option>
+        <option value="ja">اليابانية</option>
+        <option value="hi">الهندية</option>
+      </select>
+      <button class="full" type="button" onclick="googleTranslate()">فتح ترجمة Google 🌐</button>
+      <button class="quiet full" type="button" onclick="hidePanels()">رجوع</button>
+    </section>
 
- <button class="full" onclick="googleTranslate()">ترجمة بواسطة Google 🌐</button>
- <button class="close full" onclick="hidePanels()">رجوع</button>
-</section>
+    <!-- المكتبة -->
+    <section class="panel" id="booksPanel">
+      <h2>📚 الملازم الدراسية</h2>
+      <div class="empty-state">
+        <span>📖</span>
+        <strong>المكتبة قيد التجهيز</strong>
+        <p>يمكن إضافة روابط الملازم أو ملفاتها إلى هذا القسم لاحقًا.</p>
+      </div>
+      <button class="quiet full" type="button" onclick="hidePanels()">رجوع</button>
+    </section>
 
-<!-- BOOKS -->
-<section class="panel" id="books">
- <h2>📚 الملازم الدراسية</h2>
- <div style="text-align:center;padding:25px 5px">
-  <div style="font-size:45px">📖</div>
-  <h3>المكتبة قيد التجهيز</h3>
-  <p>ستتم إضافة الملازم والمواد الدراسية لاحقاً.</p>
- </div>
- <button class="close full" onclick="hidePanels()">رجوع</button>
-</section>
+    <!-- الواجبات -->
+    <section class="panel" id="homeworkPanel">
+      <h2>🔔 الواجبات والتنبيهات</h2>
+      <p class="panel-intro">أضف واجبًا أو امتحانًا وحدد موعده.</p>
 
-<!-- HOMEWORK -->
-<section class="panel" id="homework">
- <h2>🔔 الواجبات والتنبيهات</h2>
- <p>أضف واجباً أو امتحاناً وحدد موعد التنبيه</p>
+      <label for="taskName">عنوان الواجب أو الامتحان</label>
+      <input id="taskName" maxlength="120" placeholder="مثلاً: امتحان الرياضيات">
 
- <label>عنوان الواجب أو الامتحان</label>
- <input id="taskName" placeholder="مثلاً: امتحان الرياضيات">
+      <label for="taskDetails">التفاصيل</label>
+      <textarea id="taskDetails" placeholder="اكتب تفاصيل الواجب..."></textarea>
 
- <label>التفاصيل</label>
- <textarea id="taskDetails" placeholder="اكتب تفاصيل الواجب..."></textarea>
+      <div class="button-row">
+        <div style="flex:1">
+          <label for="taskDate">تاريخ الموعد</label>
+          <input type="date" id="taskDate">
+        </div>
+        <div style="flex:1">
+          <label for="taskTime">وقت التنبيه</label>
+          <input type="time" id="taskTime">
+        </div>
+      </div>
 
- <label>تاريخ الموعد</label>
- <input type="date" id="taskDate">
+      <button class="full" type="button" onclick="addTask()">🔔 حفظ الواجب</button>
+      <h3>📋 واجباتي</h3>
+      <div id="taskList"></div>
+      <button class="quiet full" type="button" onclick="hidePanels()">رجوع</button>
+    </section>
 
- <label>وقت التنبيه</label>
- <input type="time" id="taskTime">
+    <!-- إنشاء اختبار -->
+    <section class="panel" id="quizPanel">
+      <h2>📝 إنشاء اختبار من صفحاتك</h2>
+      <p class="panel-intro">ارفع PDF أو صورة، أو الصق النص الدراسي. الملف يُقرأ في المتصفح ولا يُرفع من هذه الصفحة.</p>
 
- <button class="full" onclick="addTask()">🔔 حفظ الواجب</button>
+      <div class="notice warning">
+        إنشاء الأسئلة هنا تجريبي ويعتمد على قواعد نصية بسيطة؛ راجع الأسئلة والإجابات قبل استخدامها.
+        استخراج النص من PDF المصوّر يحتاج OCR وقد تكون دقته متفاوتة.
+      </div>
 
- <h3>📋 واجباتي</h3>
- <div id="taskList"></div>
- <button class="close full" onclick="hidePanels()">رجوع</button>
-</section>
+      <label for="quizFile">رفع PDF أو صورة</label>
+      <input id="quizFile" type="file" accept=".pdf,application/pdf,image/*">
+      <p id="quizStatus" class="status" aria-live="polite"></p>
 
-<!-- AI -->
-<section class="panel" id="ai">
- <h2>🧠 المساعد الذكي</h2>
- <p>اسأل عن المواد الدراسية والجامعات والبحوث العلمية.</p>
+      <label for="quizSource">النص الدراسي</label>
+      <textarea id="quizSource" placeholder="سيظهر النص المستخرج هنا، أو الصق النص الدراسي بنفسك..."></textarea>
 
- <textarea id="aiQuestion" placeholder="مثلاً: اشرح لي قانون نيوتن الثاني، أو ساعدني في إعداد بحث علمي..."></textarea>
+      <label for="quizType">نوع الأسئلة</label>
+      <select id="quizType">
+        <option value="mixed">متنوع: فراغات واختيار من متعدد</option>
+        <option value="blank">أكمل الفراغ</option>
+        <option value="choice">اختيار من متعدد</option>
+      </select>
 
- <label>نوع السؤال</label>
- <select id="aiType">
-  <option value="شرح مادة دراسية">شرح مادة دراسية</option>
-  <option value="حل سؤال دراسي">حل سؤال</option>
-  <option value="بحث علمي">بحث علمي</option>
-  <option value="معلومات عن الجامعات">معلومات عن الجامعات</option>
-  <option value="تلخيص موضوع">تلخيص موضوع</option>
- </select>
+      <label for="quizCount">عدد الأسئلة (حتى 10)</label>
+      <select id="quizCount">
+        <option value="5">5 أسئلة</option>
+        <option value="8">8 أسئلة</option>
+        <option value="10">10 أسئلة</option>
+      </select>
 
- <button class="full" onclick="askAI()">🤖 اسأل المساعد الذكي</button>
+      <button class="full" type="button" id="makeQuizButton" onclick="makeQuiz()">✨ إنشاء الاختبار</button>
+      <div id="quizResults"></div>
+      <button class="quiet full" type="button" onclick="hidePanels()">رجوع</button>
+    </section>
 
- <p class="status">سيتم ربط المساعد الذكي بخدمة AI آمنة في مرحلة إعداد الخادم.</p>
- <button class="close full" onclick="hidePanels()">رجوع</button>
-</section>
+    <!-- الكروب -->
+    <section class="panel" id="groupPanel">
+      <h2>👥 الكروب الدراسي</h2>
+      <p class="panel-intro">أنشئ كروبًا تجريبيًا أو اعرض الكروب المحفوظ على هذا الجهاز.</p>
 
-</main>
+      <div class="notice warning">
+        هذه نسخة محلية للتجربة فقط. المنشورات والتصويت لا تظهر لأشخاص آخرين على أجهزة مختلفة.
+        عدّاد الأعضاء تجريبي؛ الكروب الحقيقي يحتاج خادمًا وقاعدة بيانات وتسجيل دخول.
+      </div>
 
-<footer>المساعد الدراسي الذكي © 2026</footer>
+      <label for="groupName">اسم الكروب</label>
+      <input id="groupName" maxlength="60" placeholder="مثلاً: مجموعة الأحياء">
 
-<script>
-function showPanel(id){
- hidePanels();
- const p=document.getElementById(id);
- p.style.display='block';
- p.scrollIntoView({behavior:'smooth'});
-}
-function hidePanels(){
- document.querySelectorAll('.panel').forEach(p=>p.style.display='none');
- window.scrollTo({top:0,behavior:'smooth'});
-}
+      <div class="button-row">
+        <button type="button" onclick="createGroup()">إنشاء كروب</button>
+        <button class="secondary" type="button" onclick="joinGroup()">انضمام تجريبي</button>
+      </div>
+      <p id="groupStatus" class="status" aria-live="polite"></p>
 
-/* PDF */
-let pdfDoc=null,pdfCurrent=1,pdfScale=1.2,pdfBusy=false;
-if(window.pdfjsLib){
- pdfjsLib.GlobalWorkerOptions.workerSrc=
- 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
-}
-document.getElementById('pdfFile').addEventListener('change',async function(){
- const file=this.files[0];
- if(!file)return;
- document.getElementById('pdfStatus').textContent='جاري تحميل الملف...';
- try{
-  pdfDoc=await pdfjsLib.getDocument({
-   data:new Uint8Array(await file.arrayBuffer())
-  }).promise;
-  pdfCurrent=1;
-  pdfScale=1.2;
-  document.getElementById('pdfReader').style.display='block';
-  document.getElementById('pdfName').textContent=file.name;
-  await drawPdf();
- }catch(e){
-  document.getElementById('pdfStatus').textContent='تعذر فتح الملف';
- }
-});
-async function drawPdf(){
- if(!pdfDoc||pdfBusy)return;
- pdfBusy=true;
- try{
-  const page=await pdfDoc.getPage(pdfCurrent);
-  const view=page.getViewport({scale:pdfScale});
-  const canvas=document.getElementById('pdfCanvas');
-  canvas.width=view.width;
-  canvas.height=view.height;
-  await page.render({canvasContext:canvas.getContext('2d'),viewport:view}).promise;
-  document.getElementById('pdfInfo').textContent=
-   'صفحة '+pdfCurrent+' من '+pdfDoc.numPages;
-  document.getElementById('pdfStatus').textContent='تم فتح الملف بنجاح';
- }catch(e){}
- pdfBusy=false;
-}
-function pdfPage(n){
- if(!pdfDoc||pdfBusy)return;
- if(pdfCurrent+n<1||pdfCurrent+n>pdfDoc.numPages)return;
- pdfCurrent+=n;drawPdf();
-}
-function pdfZoom(n){
- if(!pdfDoc||pdfBusy)return;
- pdfScale=Math.max(.5,Math.min(3,pdfScale+n));drawPdf();
-}
+      <div id="groupContent" hidden>
+        <h3 id="groupTitle"></h3>
+        <p id="memberCount" class="status"></p>
 
-/* TRANSLATION */
-async function readImage(input){
- const file=input.files[0];
- if(!file)return;
- const preview=document.getElementById('preview');
- const status=document.getElementById('ocrStatus');
- preview.src=URL.createObjectURL(file);
- preview.style.display='block';
- status.textContent='جاري قراءة الصورة...';
- try{
-  const result=await Tesseract.recognize(file,'eng+ara',{
-   logger:m=>{
-    if(m.status==='recognizing text'){
-     status.textContent='استخراج النص '+Math.round(m.progress*100)+'%';
-    }
-   }
-  });
-  document.getElementById('translateText').value=result.data.text.trim();
-  status.textContent='تم استخراج النص. اختار اللغة واضغط ترجمة.';
- }catch(e){
-  status.textContent='تعذرت قراءة الصورة';
- }
- input.value='';
-}
-function googleTranslate(){
- const text=document.getElementById('translateText').value.trim();
- const lang=document.getElementById('targetLang').value;
- if(!text){alert('اكتب نصاً أو اختر صورة');return}
- const url='https://translate.google.com/?sl=auto&tl='+
- lang+'&text='+encodeURIComponent(text)+'&op=translate';
- window.open(url,'_blank');
-}
+        <label for="groupMessage">رسالة أو سؤال</label>
+        <textarea id="groupMessage" maxlength="1000" placeholder="اكتب سؤالًا أو رسالة..."></textarea>
+        <button class="full" type="button" onclick="postToGroup()">نشر الرسالة</button>
 
-/* HOMEWORK */
-function getTasks(){
- try{return JSON.parse(localStorage.getItem('student_tasks')||'[]')}
- catch(e){return []}
-}
-function saveTasks(tasks){
- localStorage.setItem('student_tasks',JSON.stringify(tasks));
-}
-function addTask(){
- const name=document.getElementById('taskName').value.trim();
- const details=document.getElementById('taskDetails').value.trim();
- const date=document.getElementById('taskDate').value;
- const time=document.getElementById('taskTime').value;
- if(!name||!date||!time){
-  alert('اكتب العنوان والتاريخ والوقت');return;
- }
- const when=new Date(date+'T'+time);
- if(when<=new Date()){
-  alert('اختار موعداً في المستقبل');return;
- }
- const tasks=getTasks();
- tasks.push({id:Date.now(),name,details,date,time,done:false});
- saveTasks(tasks);
- renderTasks();
- document.getElementById('taskName').value='';
- document.getElementById('taskDetails').value='';
- alert('تم حفظ الواجب');
-}
-function renderTasks(){
- const box=document.getElementById('taskList');
- const tasks=getTasks();
- box.innerHTML='';
- if(!tasks.length){
-  box.textContent='لا توجد واجبات حالياً';
-  return;
- }
- tasks.sort((a,b)=>(a.date+a.time).localeCompare(b.date+b.time));
- tasks.forEach(t=>{
-  const item=document.createElement('div');
-  item.className='homework-item';
-  const title=document.createElement('b');
-  title.textContent=(t.done?'✅ ':'🔔 ')+t.name;
-  const info=document.createElement('small');
-  info.textContent=t.date+' - '+t.time;
-  const detail=document.createElement('p');
-  detail.textContent=t.details||'';
-  const row=document.createElement('div');
-  row.className='row';
-  const done=document.createElement('button');
-  done.className='secondary';
-  done.textContent=t.done?'إلغاء الإنجاز':'تم الإنجاز';
-  done.onclick=()=>updateTask(t.id);
-  const del=document.createElement('button');
-  del.style.background='#fceaea';
-  del.style.color='#b22';
-  del.textContent='حذف';
-  del.onclick=()=>deleteTask(t.id);
-  row.append(done,del);
-  item.append(title,document.createElement('br'),info,detail,row);
-  box.append(item);
- });
-}
-function updateTask(id){
- const tasks=getTasks().map(t=>t.id===id?{...t,done:!t.done}:t);
- saveTasks(tasks);renderTasks();
-}
-function deleteTask(id){
- saveTasks(getTasks().filter(t=>t.id!==id));renderTasks();
-}
+        <h3 style="margin-top:24px">📊 إنشاء تصويت</h3>
+        <label for="pollQuestion">سؤال التصويت</label>
+        <input id="pollQuestion" maxlength="180" placeholder="مثلاً: أي موضوع نراجعه اليوم؟">
+        <label for="pollOptions">خيارات التصويت</label>
+        <input id="pollOptions" maxlength="300" placeholder="افصل الخيارات بفاصلة، مثال: الفصل الأول، الفصل الثاني">
+        <button class="secondary full" type="button" onclick="createPoll()">إنشاء التصويت</button>
 
-/* Reminder while app page is open */
-if('Notification' in window && Notification.permission==='default'){
- Notification.requestPermission().catch(()=>{});
-}
-function checkReminders(){
- const tasks=getTasks();
- const now=Date.now();
- let changed=false;
- tasks.forEach(t=>{
-  const when=new Date(t.date+'T'+t.time).getTime();
-  if(!t.done&&!t.notified&&when<=now&&when>now-60000){
-   if('Notification' in window&&Notification.permission==='granted'){
-    new Notification('تذكير دراسي: '+t.name,{body:t.details||'حان موعد واجبك أو امتحانك'});
-   }else{
-    alert('🔔 تذكير دراسي: '+t.name);
-   }
-   t.notified=true;changed=true;
-  }
- });
- if(changed)saveTasks(tasks);
-}
-renderTasks();
-setInterval(checkReminders,15000);
+        <h3 style="margin-top:24px">المشاركات والتصويتات</h3>
+        <div id="groupPosts"></div>
+      </div>
 
-/* AI connection placeholder */
-function askAI(){
- const q=document.getElementById('aiQuestion').value.trim();
- const type=document.getElementById('aiType').value;
- if(!q){alert('اكتب سؤالك أولاً');return}
- const prompt='أنت مساعد دراسي للطلاب. نوع الطلب: '+type+
- '. أجب باللغة العربية وبشرح واضح ومنظم. السؤال: '+q;
- window.open('https://chatgpt.com/?q='+encodeURIComponent(prompt),'_blank');
-}
-</script>
-</body>
-</html>
+      <button class="quiet full" type="button" onclick="hidePanels()">رجوع</button>
+    </section>
+
+    <!-- الذكاء الاصطناعي -->
+    <section class="panel" id="aiPanel">
+      <h2>🧠 المساعد الدراسي</h2>
+      <p class="panel-intro">اكتب طلبك ليتم فتحه في خدمة خارجية. لا توجد خدمة AI مرتبطة مباشرة بهذه الصفحة.</p>
+
+      <label for="aiQuestion">سؤالك</label>
+      <textarea id="aiQuestion" maxlength="3000" placeholder="مثلاً: اشرح لي قانون نيوتن الثاني مع مثال..."></textarea>
+
+      <label for="aiType">نوع المساعدة</label>
+      <select id="aiType">
+        <option value="شرح مادة دراسية">شرح مادة دراسية</option>
+        <option value="حل سؤال دراسي مع شرح الخطوات">حل سؤال دراسي</option>
+        <op
